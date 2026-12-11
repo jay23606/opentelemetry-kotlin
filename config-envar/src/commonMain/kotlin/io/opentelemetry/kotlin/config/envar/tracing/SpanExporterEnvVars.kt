@@ -4,11 +4,11 @@ import io.opentelemetry.kotlin.ExperimentalApi
 import io.opentelemetry.kotlin.behavior.BehaviorSupplier
 import io.opentelemetry.kotlin.behavior.ConsoleExporterBehavior
 import io.opentelemetry.kotlin.behavior.tracing.SpanExporterBehavior
-import io.opentelemetry.kotlin.config.envar.selectExporters
 import io.opentelemetry.kotlin.config.envar.reader.EnvVarReadResult.Invalid
 import io.opentelemetry.kotlin.config.envar.reader.EnvVarReadResult.Value
 import io.opentelemetry.kotlin.config.envar.reader.EnvVarReadWarning
 import io.opentelemetry.kotlin.config.envar.reader.ReportingEnvVarReader
+import io.opentelemetry.kotlin.config.envar.selectExporters
 
 /**
  * Maps `OTEL_TRACES_EXPORTER` onto exporter behavior. The value may be a comma-separated list.
@@ -22,8 +22,16 @@ class SpanExporterEnvVars(
 ) : BehaviorSupplier<SpanExporterBehavior> {
     override fun toBehavior(): SpanExporterBehavior = reader.readStringListAndTransform(TRACES_EXPORTER) { names ->
         val selection = selectExporters(names)
-        val console = if (selection.console) ConsoleExporterBehavior() else null
-        val http = if (selection.otlp) OtlpHttpSpanExporterEnvVars(reader).toBehavior() else null
+        val console = if (selection.console) {
+            ConsoleExporterBehavior()
+        } else {
+            null
+        }
+        val http = if (selection.otlp) {
+            OtlpHttpSpanExporterEnvVars(reader).toBehavior()
+        } else {
+            null
+        }
         val warning = selection.firstUnknown?.let { EnvVarReadWarning(TRACES_EXPORTER, "Unknown value '$it'; ignoring") }
         when {
             console != null || http != null -> Value(SpanExporterBehavior(console = console, http = http), warning)
